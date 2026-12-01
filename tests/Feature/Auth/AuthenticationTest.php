@@ -43,6 +43,37 @@ test('users can not authenticate with invalid password', function () {
     $this->assertGuest();
 });
 
+test('inactive users cannot authenticate', function () {
+    $user = User::factory()->create(['is_active' => false]);
+
+    $component = Volt::test('pages.auth.login')
+        ->set('form.email', $user->email)
+        ->set('form.password', 'password');
+
+    $component->call('login');
+
+    $component
+        ->assertHasErrors('form.email')
+        ->assertNoRedirect();
+
+    $this->assertGuest();
+});
+
+test('an authenticated user who is deactivated is logged out from the portal', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user);
+    $user->update(['is_active' => false]);
+
+    $response = $this->get('/dashboard');
+
+    $response
+        ->assertRedirect(route('login'))
+        ->assertSessionHasErrors('email');
+
+    $this->assertGuest();
+});
+
 test('navigation menu can be rendered', function () {
     $user = User::factory()->create();
 

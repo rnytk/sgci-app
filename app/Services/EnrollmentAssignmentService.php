@@ -146,7 +146,7 @@ class EnrollmentAssignmentService
     private function getUserIds(array $criteria): array
     {
         $assignmentType = $criteria['assignment_type'] ?? null;
-        $query = User::query();
+        $query = User::query()->where('is_active', true);
 
         match ($assignmentType) {
             self::TYPE_AGENCY => $query->where('agency_id', $this->requiredId($criteria, 'agency_id', 'Selecciona una agencia.')),

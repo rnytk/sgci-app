@@ -20,7 +20,7 @@ Route::middleware('guest')->group(function () {
 Volt::route('reset-password/{token}', 'pages.auth.reset-password')
     ->name('password.reset');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'active'])->group(function () {
     Volt::route('verify-email', 'pages.auth.verify-email')
         ->name('verification.notice');
 

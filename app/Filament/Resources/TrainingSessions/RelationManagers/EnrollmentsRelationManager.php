@@ -31,6 +31,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
 
 class EnrollmentsRelationManager extends RelationManager
 {
@@ -221,7 +222,13 @@ class EnrollmentsRelationManager extends RelationManager
                             ->required(fn (Get $get): bool => $get('assignment_type') === EnrollmentAssignmentService::TYPE_MANUAL),
                     ])
                     ->action(function (array $data): void {
-                        $result = app(EnrollmentAssignmentService::class)->assign($this->getOwnerRecord(), $data);
+                        try {
+                            $result = app(EnrollmentAssignmentService::class)->assign($this->getOwnerRecord(), $data);
+                        } catch (ValidationException $exception) {
+                            $this->sendAssignmentFailureNotification($exception);
+
+                            return;
+                        }
 
                         $this->sendAssignmentNotification($result);
                     }),
@@ -302,7 +309,7 @@ class EnrollmentsRelationManager extends RelationManager
     {
         return Select::make('user_id')
             ->label('Colaborador')
-            ->options($this->userOptions())
+            ->options(fn (): array => $this->userOptions())
             ->searchable()
             ->required();
     }
@@ -311,7 +318,7 @@ class EnrollmentsRelationManager extends RelationManager
     {
         return Select::make('user_ids')
             ->label('Colaboradores')
-            ->options($this->userOptions())
+            ->options(fn (): array => $this->userOptions())
             ->multiple()
             ->searchable();
     }
@@ -322,6 +329,7 @@ class EnrollmentsRelationManager extends RelationManager
     private function userOptions(): array
     {
         return User::query()
+            ->where('is_active', true)
             ->orderBy('name')
             ->get()
             ->mapWithKeys(fn (User $user): array => [$user->id => "{$user->name} ({$user->email})"])
@@ -364,6 +372,21 @@ class EnrollmentsRelationManager extends RelationManager
             ->title($result->created > 0 ? 'Asignación completada' : 'No se crearon inscripciones')
             ->body($result->summary())
             ->color($result->created > 0 ? 'success' : 'warning')
+            ->send();
+    }
+
+    private function sendAssignmentFailureNotification(ValidationException $exception): void
+    {
+        $message = collect($exception->errors())
+            ->flatten()
+            ->filter()
+            ->join(' ');
+
+        Notification::make()
+            ->title('No se pudo completar la asignación')
+            ->body($message !== '' ? $message : 'Verifica los datos seleccionados e inténtalo de nuevo.')
+            ->danger()
+            ->persistent()
             ->send();
     }
 }

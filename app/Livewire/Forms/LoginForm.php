@@ -38,6 +38,14 @@ class LoginForm extends Form
             ]);
         }
 
+        if (! Auth::user()?->is_active) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'form.email' => 'Tu cuenta está inactiva. Comunícate con el administrador de capacitación.',
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 
