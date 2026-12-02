@@ -21,8 +21,8 @@ class TrainingResource extends Resource
     protected static ?string $model = Training::class;
 
      protected static ?string $modelLabel = 'Capacitación';
-      protected static ?string $pluralModelLabel = 'Capacitaciónes';
-    protected static ?string $navigationLabel = 'Capacitaciónes';
+      protected static ?string $pluralModelLabel = 'Capacitaciones';
+    protected static ?string $navigationLabel = 'Capacitaciones';
     
 
 
