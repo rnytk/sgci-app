@@ -55,7 +55,9 @@ test('a collaborator without present attendance cannot open the exam from its di
 
     $this->actingAs($student)
         ->get(route('user.training.exam', $enrollment))
-        ->assertForbidden();
+        ->assertForbidden()
+        ->assertSee('Debes tener asistencia registrada')
+        ->assertSee('cuando tu asistencia figure como presente');
 
     $enrollment->update([
         'attendance_status' => Enrollment::ATTENDANCE_ABSENT,
@@ -65,6 +67,34 @@ test('a collaborator without present attendance cannot open the exam from its di
     $this->actingAs($student)
         ->get(route('user.training.exam', $enrollment))
         ->assertForbidden();
+});
+
+test('an expired exam displays its deadline on the access page', function () {
+    ['student' => $student, 'enrollment' => $enrollment] = examAttendanceContext(Enrollment::ATTENDANCE_PRESENT);
+    $deadline = now()->subMinute()->startOfMinute();
+    $enrollment->trainingSession->update(['exam_expires_at' => $deadline]);
+
+    $this->actingAs($student)
+        ->get(route('user.training.exam', $enrollment))
+        ->assertForbidden()
+        ->assertSee('El plazo de la evaluación ya finalizó')
+        ->assertSee($deadline->translatedFormat('d/m/Y \a \l\a\s H:i'))
+        ->assertSee('Ya no es posible enviar respuestas.');
+});
+
+test('an exam scheduled for later displays when it will be available', function () {
+    ['student' => $student, 'enrollment' => $enrollment] = examAttendanceContext(Enrollment::ATTENDANCE_PRESENT);
+    $startsAt = now()->addHour()->startOfMinute();
+    $enrollment->trainingSession->update([
+        'scheduled_at' => $startsAt,
+        'exam_expires_at' => $startsAt->copy()->addHour(),
+    ]);
+
+    $this->actingAs($student)
+        ->get(route('user.training.exam', $enrollment))
+        ->assertForbidden()
+        ->assertSee('La evaluación todavía no está disponible')
+        ->assertSee($startsAt->translatedFormat('d/m/Y \a \l\a\s H:i'));
 });
 
 test('present attendance enables the exam and the service blocks a bypass without attendance', function () {

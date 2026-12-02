@@ -49,7 +49,7 @@
             left: 10.5%;
             line-height: 1.1;
             text-align: center;
-            top: 43.1%;
+            top: 41.5%;
             width: 79%;
         }
 

@@ -32,12 +32,10 @@ class ExamAttemptService
                 throw new DomainException('Debes tener asistencia registrada como presente para realizar la evaluación.');
             }
 
-            if (
-                ! $enrollment->trainingSession->require_exam
-                || ! $enrollment->trainingSession->exam_enabled
-                || now()->greaterThan($enrollment->trainingSession->exam_expires_at)
-            ) {
-                throw new DomainException('La evaluación no está disponible en este momento.');
+            $availability = app(ExamAvailabilityService::class);
+
+            if ($reason = $availability->unavailableReason($enrollment->trainingSession)) {
+                throw new DomainException($availability->message($reason, $enrollment->trainingSession));
             }
 
             if (ExamAttempt::query()

@@ -2,10 +2,12 @@
 
 namespace App\Livewire;
 
+use App\Exceptions\ExamUnavailableException;
 use App\Models\Enrollment;
 use App\Models\Exam;
 use App\Models\ExamAttempt;
 use App\Services\ExamAttemptService;
+use App\Services\ExamAvailabilityService;
 use DomainException;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
@@ -32,11 +34,18 @@ class UserTrainingExam extends Component
         $session = $enrollment->trainingSession;
 
         if (! $enrollment->hasPresentAttendance()) {
-            abort(403, 'Debes tener asistencia registrada como presente para realizar la evaluación.');
+            throw new ExamUnavailableException(
+                'Debes tener asistencia registrada',
+                'Solo puedes realizar la evaluación cuando tu asistencia figure como presente en esta programación.',
+            );
         }
 
-        if (! $session->require_exam || ! $session->exam_enabled || now()->greaterThan($session->exam_expires_at)) {
-            abort(403, 'La evaluación no está disponible en este momento.');
+        $availability = app(ExamAvailabilityService::class);
+
+        if ($reason = $availability->unavailableReason($session)) {
+            $details = $availability->details($reason, $session);
+
+            throw new ExamUnavailableException($details['title'], $details['description']);
         }
 
         // Buscamos el examen con las preguntas y opciones relacionadas para el entrenamiento correspondiente
