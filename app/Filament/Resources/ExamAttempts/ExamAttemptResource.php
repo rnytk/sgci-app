@@ -81,6 +81,7 @@ class ExamAttemptResource extends Resource
                 TextColumn::make('enrollment.user.name')->label('Colaborador')->searchable(),
                 TextColumn::make('enrollment.trainingSession.training.title')->label('Capacitación')->searchable(),
                 TextColumn::make('status')->label('Estado')->badge(),
+                TextColumn::make('score')->label('Puntaje')->sortable(),
                 TextColumn::make('submitted_at')->label('Enviado')->dateTime('d/m/Y H:i')->sortable(),
             ])
             ->filters([

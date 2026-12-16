@@ -96,6 +96,9 @@ class EnrollmentsRelationManager extends RelationManager
                         Enrollment::ATTENDANCE_WITHDRAWN => 'warning',
                         default => 'gray',
                     }),
+                TextColumn::make('attended_at')
+                    ->label('Hora de asistencia')
+                    ->dateTime('d/m/Y H:i'),
                 TextColumn::make('attendance_justification')
                     ->label('Descripción de ausencia')
                     ->limit(50),
